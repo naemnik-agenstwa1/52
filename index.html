@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>🎄 Standoff 2 — Новогодний портал</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',sans-serif; }
+body {
+  background: linear-gradient(180deg,#0a1a2f 0%,#1a3a5c 50%,#0a1a2f 100%);
+  min-height:100vh; color:#fff; overflow-x:hidden; position:relative;
+}
+/* Снег */
+.snow { position:fixed; top:-10px; color:#fff; pointer-events:none; z-index:1;
+  animation: fall linear infinite; text-shadow:0 0 5px #fff; }
+@keyframes fall {
+  0% { transform:translateY(-10vh) translateX(0); opacity:1; }
+  100% { transform:translateY(110vh) translateX(50px); opacity:0.3; }
+}
+header {
+  text-align:center; padding:30px 20px; position:relative; z-index:2;
+  background: linear-gradient(90deg,rgba(200,30,30,0.3),rgba(30,150,30,0.3),rgba(200,30,30,0.3));
+  border-bottom:3px solid #ffd700;
+}
+header h1 { font-size:2.8em; color:#ffd700; text-shadow:0 0 20px #ff6b6b, 2px 2px 0 #000; }
+header p { font-size:1.2em; margin-top:10px; color:#fff; }
+.menu { display:flex; justify-content:center; gap:20px; margin:30px 0; flex-wrap:wrap; position:relative; z-index:2; }
+.btn {
+  padding:15px 35px; font-size:1.1em; font-weight:bold; border:none; border-radius:10px;
+  cursor:pointer; transition:all 0.3s; color:#fff;
+  background: linear-gradient(135deg,#c0392b,#27ae60);
+  box-shadow:0 5px 15px rgba(0,0,0,0.5);
+}
+.btn:hover { transform:translateY(-3px) scale(1.05); box-shadow:0 8px 25px rgba(255,215,0,0.5); }
+.container { max-width:1200px; margin:0 auto; padding:20px; position:relative; z-index:2; }
+.section { display:none; animation:fadeIn 0.5s; }
+.section.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(20px);} to{opacity:1;transform:translateY(0);} }
+
+/* Викторина */
+.quiz-box {
+  background:rgba(0,0,0,0.6); border:2px solid #ffd700; border-radius:15px;
+  padding:30px; margin:20px 0; backdrop-filter:blur(10px);
+}
+.quiz-header { display:flex; justify-content:space-between; margin-bottom:20px; font-size:1.2em; }
+.quiz-header span { color:#ffd700; font-weight:bold; }
+.question { font-size:1.5em; margin-bottom:25px; text-align:center; }
+.answers { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+.answer {
+  padding:15px; background:linear-gradient(135deg,#34495e,#2c3e50);
+  border:2px solid #555; border-radius:10px; cursor:pointer;
+  transition:all 0.3s; text-align:center; font-size:1.05em;
+}
+.answer:hover { border-color:#ffd700; transform:scale(1.02); }
+.answer.correct { background:linear-gradient(135deg,#27ae60,#2ecc71); border-color:#2ecc71; }
+.answer.wrong { background:linear-gradient(135deg,#c0392b,#e74c3c); border-color:#e74c3c; }
+.timer-bar { height:8px; background:#333; border-radius:4px; overflow:hidden; margin-bottom:15px; }
+.timer-fill { height:100%; background:linear-gradient(90deg,#27ae60,#f1c40f,#e74c3c); transition:width 1s linear; }
+
+/* Кейсы */
+.cases-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:20px; }
+.case-card {
+  background:linear-gradient(135deg,#1e3c72,#2a5298);
+  border:2px solid #ffd700; border-radius:15px; padding:20px;
+  text-align:center; cursor:pointer; transition:all 0.3s;
+  position:relative; overflow:hidden;
+}
+.case-card::before {
+  content:''; position:absolute; top:-50%; left:-50%; width:200%; height:200%;
+  background:linear-gradient(45deg,transparent 30%,rgba(255,215,0,0.1) 50%,transparent 70%);
+  animation:shine 3s infinite;
+}
+@keyframes shine { 0%{transform:translateX(-100%);} 100%{transform:translateX(100%);} }
+.case-card:hover { transform:translateY(-8px) rotate(-2deg); box-shadow:0 15px 30px rgba(255,215,0,0.4); }
+.case-icon { font-size:5em; margin:15px 0; filter:drop-shadow(0 0 10px #ffd700); }
+.case-name { font-size:1.3em; color:#ffd700; font-weight:bold; margin-bottom:8px; }
+.case-price { color:#fff; font-size:1em; }
+
+/* Открытие кейса */
+.case-open-modal {
+  display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.9); z-index:100; justify-content:center; align-items:center;
+  flex-direction:column;
+}
+.case-open-modal.active { display:flex; }
+.roulette-container {
+  width:90%; max-width:800px; height:150px; overflow:hidden;
+  border:3px solid #ffd700; border-radius:10px; position:relative;
+  background:#111; margin:20px 0;
+}
+.roulette-container::before, .roulette-container::after {
+  content:''; position:absolute; top:0; width:4px; height:100%;
+  background:#ffd700; z-index:5; box-shadow:0 0 15px #ffd700;
+}
+.roulette-container::before { left:50%; transform:translateX(-50%); }
+.roulette-strip {
+  display:flex; height:100%; transition:transform 5s cubic-bezier(0.15,0.85,0.35,1);
+}
+.roulette-item {
+  min-width:140px; height:100%; display:flex; flex-direction:column;
+  justify-content:center; align-items:center; padding:10px;
+  border-right:2px solid #333;
+}
+.roulette-item .emoji { font-size:3em; }
+.roulette-item .name { font-size:0.9em; margin-top:5px; text-align:center; }
+.rarity-common { background:linear-gradient(180deg,#555,#333); color:#fff; }
+.rarity-rare { background:linear-gradient(180deg,#3498db,#2874a6); color:#fff; }
+.rarity-epic { background:linear-gradient(180deg,#9b59b6,#6c3483); color:#fff; }
+.rarity-legendary { background:linear-gradient(180deg,#f39c12,#d35400); color:#fff; box-shadow:inset 0 0 20px rgba(255,215,0,0.5); }
+.rarity-mythic { background:linear-gradient(180deg,#e74c3c,#c0392b); color:#fff; box-shadow:inset 0 0 25px rgba(255,0,0,0.6); }
+.won-item {
+  font-size:1.5em; margin:20px; padding:20px 40px;
+  background:rgba(255,215,0,0.2); border:2px solid #ffd700;
+  border-radius:10px; text-align:center;
+}
+.close-modal {
+  padding:12px 30px; background:#c0392b; color:#fff; border:none;
+  border-radius:8px; cursor:pointer; font-size:1.1em; margin-top:10px;
+}
+.close-modal:hover { background:#e74c3c; }
+
+/* Инвентарь */
+.inventory { margin-top:30px; background:rgba(0,0,0,0.5); padding:20px; border-radius:15px; border:2px solid #ffd700; }
+.inventory h3 { color:#ffd700; margin-bottom:15px; font-size:1.5em; }
+.inv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+.inv-item {
+  padding:10px; border-radius:8px; text-align:center; font-size:0.9em;
+  border:1px solid rgba(255,255,255,0.2);
+}
+.inv-item .emoji { font-size:2em; display:block; }
+@media(max-width:600px){
+  .answers{grid-template-columns:1fr;}
+  header h1{font-size:2em;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎄 STANDOFF 2 — Новогодний Портал 🎅</h1>
+  <p>✨ Проверь свои знания и открой праздничные кейсы! ✨</p>
+</header>
+
+<div class="menu">
+  <button class="btn" onclick="showSection('home')">🏠 Главная</button>
+  <button class="btn" onclick="showSection('quiz')">🎯 Викторина</button>
+  <button class="btn" onclick="showSection('cases')">🎁 Кейсы</button>
+  <button class="btn" onclick="showSection('inventory')">🎒 Инвентарь</button>
+</div>
+
+<div class="container">
+
+  <!-- Главная -->
+  <div id="home" class="section active">
+    <div class="quiz-box" style="text-align:center;">
+      <h2 style="color:#ffd700;font-size:2em;margin-bottom:20px;">🎁 С Новым 2026 Годом! 🎁</h2>
+      <p style="font-size:1.2em;line-height:1.8;">
+        Добро пожаловать на новогодний портал Standoff 2!<br><br>
+        🎯 <b>Викторина</b> — 15 вопросов о игре Standoff 2, проверь свои знания!<br>
+        🎁 <b>Кейсы</b> — 10 уникальных новогодних кейсов с оружием и скинами<br>
+        🎒 <b>Инвентарь</b> — все твои выпавшие предметы<br><br>
+        <span style="color:#ffd700;">Удачи и весёлых праздников!</span> 🎄⛄
+      </p>
+    </div>
+  </div>
+
+  <!-- Викторина -->
+  <div id="quiz" class="section">
+    <div class="quiz-box">
+      <div class="quiz-header">
+        <span>Вопрос: <span id="qNum">1</span>/15</span>
+        <span>Счёт: <span id="score">0</span></span>
+      </div>
+      <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:100%"></div></div>
+      <div class="question" id="question">Загрузка...</div>
+      <div class="answers" id="answers"></div>
+      <div id="quizResult" style="text-align:center;margin-top:20px;font-size:1.5em;color:#ffd700;"></div>
+    </div>
+  </div>
+
+  <!-- Кейсы -->
+  <div id="cases" class="section">
+    <h2 style="text-align:center;color:#ffd700;margin-bottom:20px;">🎁 Новогодние кейсы</h2>
+    <div class="cases-grid" id="casesGrid"></div>
+  </div>
+
+  <!-- Инвентарь -->
+  <div id="inventory" class="section">
+    <div class="inventory">
+      <h3>🎒 Твой инвентарь</h3>
+      <div class="inv-grid" id="invGrid">
+        <p style="color:#aaa;grid-column:1/-1;text-align:center;">Пока пусто... Открывай кейсы!</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Модалка открытия кейса -->
+<div class="case-open-modal" id="caseModal">
+  <h2 style="color:#ffd700;font-size:2em;" id="modalTitle">Кейс</h2>
+  <div class="roulette-container">
+    <div class="roulette-strip" id="rouletteStrip"></div>
+  </div>
+  <div class="won-item" id="wonItem"></div>
+  <button class="close-modal" onclick="closeModal()">Забрать и закрыть</button>
+</div>
+
+<script>
+// Снег
+for(let i=0;i<50;i++){
+  const s=document.createElement('div');
+  s.className='snow';
+  s.textContent='❄';
+  s.style.left=Math.random()*100+'vw';
+  s.style.fontSize=(Math.random()*20+10)+'px';
+  s.style.animationDuration=(Math.random()*10+5)+'s';
+  s.style.animationDelay=Math.random()*10+'s';
+  document.body.appendChild(s);
+}
+
+// Навигация
+function showSection(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='inventory') renderInventory();
+}
+
+// ========== ВИКТОРИНА ==========
+const questions = [
+  {q:"Кто разработчик игры Standoff 2?", a:["Axlebolt","Faceit","Valve","Garena"], c:0},
+  {q:"Какая валюта используется в Standoff 2?", a:["Кредиты","Золото","Рубли","Кристаллы"], c:1},
+  {q:"На какой карте есть поезд?", a:["Sandstone","Province","Zone 9","Rust"], c:2},
+  {q:"Сколько патронов в магазине AK-47 в Standoff 2?", a:["25","30","35","40"], c:1},
+  {q:"Какой режим игры НЕ существует в Standoff 2?", a:["Defuse","Domination","Capture the Flag","Deathmatch"], c:2},
+  {q:"Как называется снайперская винтовка в игре?", a:["SCAR","AWM","M4","FAMAS"], c:1},
+  {q:"На какой карте действие происходит в итальянской деревне?", a:["Sandstone","Province","District","Bashara"], c:1},
+  {q:"Какого цвета редкость 'Легендарный'?", a:["Синий","Фиолетовый","Золотой/Оранжевый","Серый"], c:2},
+  {q:"Сколько раундов в соревновательном режиме Defuse?", a:["15","24","30","12"], c:2},
+  {q:"Какой пистолет считается самым мощным в игре?", a:["Glock","USP","Desert Eagle","P250"], c:2},
+  {q:"На какой карте есть вертолёт?", a:["Sandstone","Zone 9","Rust","Abbey"], c:0},
+  {q:"Что нужно сделать в режиме Defuse?", a:["Убить всех","Заложить/разминировать бомбу","Захватить точки","Собрать оружие"], c:1},
+  {q:"Какой нож самый дорогой в игре?", a:["Керамбит","Бабочка","М9 Байонет","Все очень дорогие"], c:3},
+  {q:"В каком году вышла игра Standoff 2?", a:["2015","2017","2019","2020"], c:1},
+  {q:"Какая карта выполнена в стиле пустыни?", a:["Province","Sandstone","District","Shoot"], c:1}
+];
+
+let curQ=0, score=0, timerInt, timeLeft=15;
+function loadQuestion(){
+  if(curQ>=questions.length){
+    document.getElementById('question').innerHTML=`🎉 Викторина окончена!<br>Твой счёт: <b>${score}</b> из ${questions.length}`;
+    document.getElementById('answers').innerHTML='';
+    document.getElementById('quizResult').innerHTML=score>=12?'🏆 Ты настоящий профи!':score>=8?'👍 Хороший результат!':'📚 Стоит поиграть ещё!';
+    return;
+  }
+  clearInterval(timerInt);
+  timeLeft=15;
+  document.getElementById('qNum').textContent=curQ+1;
+  document.getElementById('score').textContent=score;
+  document.getElementById('question').textContent=questions[curQ].q;
+  document.getElementById('timerFill').style.width='100%';
+  const ans=document.getElementById('answers');
+  ans.innerHTML='';
+  questions[curQ].a.forEach((a,i)=>{
+    const d=document.createElement('div');
+    d.className='answer';
+    d.textContent=a;
+    d.onclick=()=>selectAnswer(i,d);
+    ans.appendChild(d);
+  });
+  timerInt=setInterval(()=>{
+    timeLeft--;
+    document.getElementById('timerFill').style.width=(timeLeft/15*100)+'%';
+    if(timeLeft<=0){ clearInterval(timerInt); curQ++; loadQuestion(); }
+  },1000);
+}
+function selectAnswer(i,el){
+  clearInterval(timerInt);
+  const correct=questions[curQ].c;
+  document.querySelectorAll('.answer').forEach((a,idx)=>{
+    a.onclick=null;
+    if(idx===correct) a.classList.add('correct');
+    else if(idx===i) a.classList.add('wrong');
+  });
+  if(i===correct) score++;
+  setTimeout(()=>{ curQ++; loadQuestion(); },1500);
+}
+loadQuestion();
+
+// ========== КЕЙСЫ ==========
+const cases = [
+  {name:"Новогодний 🎄", icon:"🎄", price:100, items:[
+    {n:"AK-47 | Ёлка",e:"🎄",r:"rare"},{n:"M4 | Снежинка",e:"❄️",r:"rare"},
+    {n:"AWP | Гирлянда",e:"✨",r:"epic"},{n:"Нож | Ледяной",e:"🔪",r:"legendary"},
+    {n:"Перчатки | Дед Мороз",e:"🧤",r:"mythic"}
+  ]},
+  {name:"Зимний ⛄", icon:"⛄", price:150, items:[
+    {n:"Desert Eagle | Мороз",e:"🥶",r:"rare"},{n:"USP | Снеговик",e:"⛄",r:"rare"},
+    {n:"AK-47 | Буран",e:"🌨️",r:"epic"},{n:"Керамбит | Лёд",e:"🔪",r:"legendary"},
+    {n:"AWP | Метель",e:"🌪️",r:"mythic"}
+  ]},
+  {name:"Пустыня 🏜️", icon:"🏜️", price:200, items:[
+    {n:"AK-47 | Песчаный",e:"🏜️",r:"common"},{n:"M4 | Дюна",e:"🐪",r:"rare"},
+    {n:"FAMAS | Мираж",e:"🌵",r:"epic"},{n:"Нож | Пустыня",e:"🗡️",r:"legendary"},
+    {n:"AWP | Скорпион",e:"🦂",r:"mythic"}
+  ]},
+  {name:"Снайперский 🎯", icon:"🎯", price:250, items:[
+    {n:"AWP | Прицел",e:"🎯",r:"rare"},{n:"SCAR | Охотник",e:"🏹",r:"rare"},
+    {n:"AWP | Дракон",e:"🐉",r:"epic"},{n:"AWP | Ассасин",e:"🥷",r:"legendary"},
+    {n:"AWP | Золотая",e:"🏆",r:"mythic"}
+  ]},
+  {name:"Тактический 🎖️", icon:"🎖️", price:300, items:[
+    {n:"M4 | Коммандос",e:"🎖️",r:"rare"},{n:"AK-47 | Спецназ",e:"💂",r:"rare"},
+    {n:"Нож | Байонет",e:"🗡️",r:"epic"},{n:"Перчатки | Тактика",e:"🧤",r:"legendary"},
+    {n:"AK-47 | Золото",e:"🏅",r:"mythic"}
+  ]},
+  {name:"Драконий 🐉", icon:"🐉", price:400, items:[
+    {n:"AK-47 | Дракон",e:"🐉",r:"rare"},{n:"M4 | Огонь",e:"🔥",r:"epic"},
+    {n:"AWP | Драконий",e:"🐲",r:"epic"},{n:"Нож | Дракон",e:"🗡️",r:"legendary"},
+    {n:"Перчатки | Дракон",e:"🧤",r:"mythic"}
+  ]},
+  {name:"Золотой 🏆", icon:"🏆", price:500, items:[
+    {n:"Desert Eagle | Золото",e:"🥇",r:"epic"},{n:"AK-47 | Золотой",e:"🏆",r:"epic"},
+    {n:"Нож | Золотой",e:"🔪",r:"legendary"},{n:"AWP | Золото",e:"🥇",r:"legendary"},
+    {n:"Перчатки | Золото",e:"🧤",r:"mythic"}
+  ]},
+  {name:"Киберпанк 🤖", icon:"🤖", price:350, items:[
+    {n:"AK-47 | Нео",e:"🤖",r:"rare"},{n:"M4 | Кибер",e:"💻",r:"rare"},
+    {n:"AWP | Глитч",e:"👾",r:"epic"},{n:"Нож | Лазер",e:"⚡",r:"legendary"},
+    {n:"Перчатки | Хакер",e:"🧤",r:"mythic"}
+  ]},
+  {name:"Ледяной ❄️", icon:"❄️", price:280, items:[
+    {n:"AK-47 | Кристалл",e:"💎",r:"rare"},{n:"M4 | Айс",e:"🧊",r:"rare"},
+    {n:"AWP | Лёд",e:"❄️",r:"epic"},{n:"Нож | Сосулька",e:"🔪",r:"legendary"},
+    {n:"Перчатки | Зима",e:"🧤",r:"mythic"}
+  ]},
+  {name:"Мифический 🌟", icon:"🌟", price:1000, items:[
+    {n:"AK-47 | Миф",e:"🌟",r:"epic"},{n:"AWP | Космос",e:"🌌",r:"epic"},
+    {n:"Нож | Единорог",e:"🦄",r:"legendary"},{n:"Перчатки | Божество",e:"👑",r:"mythic"},
+    {n:"AWP | Бог",e:"⚡",r:"mythic"}
+  ]}
+];
+
+const rarityNames={common:"Обычный",rare:"Редкий",epic:"Эпический",legendary:"Легендарный",mythic:"Мифический"};
+const rarityWeights={common:50,rare:30,epic:15,legendary:4,mythic:1};
+
+let inventory=[];
+try{ inventory=JSON.parse(localStorage.getItem('so2inv')||'[]'); }catch(e){}
+
+function renderCases(){
+  const g=document.getElementById('casesGrid');
+  g.innerHTML='';
+  cases.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='case-card';
+    d.innerHTML=`<div class="case-icon">${c.icon}</div>
+      <div class="case-name">${c.name}</div>
+      <div class="case-price">💰 ${c.price} золота</div>`;
+    d.onclick=()=>openCase(i);
+    g.appendChild(d);
+  });
+}
+renderCases();
+
+function pickItem(caseData){
+  const total=Object.values(rarityWeights).reduce((a,b)=>a+b,0);
+  let r=Math.random()*total;
+  let chosenRarity='common';
+  for(const [rar,w] of Object.entries(rarityWeights)){
+    r-=w;
+    if(r<=0){ chosenRarity=rar; break; }
+  }
+  const pool=caseData.items.filter(it=>it.r===chosenRarity);
+  if(pool.length===0){
+    // fallback — любой предмет
+    return caseData.items[Math.floor(Math.random()*caseData.items.length)];
+  }
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function openCase(idx){
+  const c=cases[idx];
+  const modal=document.getElementById('caseModal');
+  document.getElementById('modalTitle').textContent=c.name;
+  const strip=document.getElementById('rouletteStrip');
+  strip.innerHTML='';
+  strip.style.transition='none';
+  strip.style.transform='translateX(0)';
+  
+  const won=pickItem(c);
+  const items=[];
+  for(let i=0;i<60;i++){
+    items.push(i===55?won:pickItem(c));
+  }
+  items.forEach(it=>{
+    const d=document.createElement('div');
+    d.className='roulette-item rarity-'+it.r;
+    d.innerHTML=`<div class="emoji">${it.e}</div><div class="name">${it.n}</div>`;
+    strip.appendChild(d);
+  });
+  
+  document.getElementById('wonItem').innerHTML='🎁 Открываем...';
+  modal.classList.add('active');
+  
+  setTimeout(()=>{
+    const itemW=140;
+    const containerW=strip.parentElement.offsetWidth;
+    const offset=55*itemW - containerW/2 + itemW/2 + (Math.random()*80-40);
+    strip.style.transition='transform 5s cubic-bezier(0.15,0.85,0.35,1)';
+    strip.style.transform=`translateX(-${offset}px)`;
+  },100);
+  
+  setTimeout(()=>{
+    document.getElementById('wonItem').innerHTML=
+      `🎉 Ты получил:<br><span style="font-size:1.3em;">${won.e} ${won.n}</span><br>
+       <span style="color:#ffd700;">[${rarityNames[won.r]}]</span>`;
+    inventory.push({n:won.n,e:won.e,r:won.r,date:new Date().toLocaleString('ru')});
+    localStorage.setItem('so2inv',JSON.stringify(inventory));
+  },5200);
+}
+
+function closeModal(){
+  document.getElementById('caseModal').classList.remove('active');
+}
+
+function renderInventory(){
+  const g=document.getElementById('invGrid');
+  if(inventory.length===0){
+    g.innerHTML='<p style="color:#aaa;grid-column:1/-1;text-align:center;">Пока пусто... Открывай кейсы!</p>';
+    return;
+  }
+  g.innerHTML='';
+  inventory.slice().reverse().forEach(it=>{
+    const d=document.createElement('div');
+    d.className='inv-item rarity-'+it.r;
+    d.innerHTML=`<span class="emoji">${it.e}</span>${it.n}<br><small>${rarityNames[it.r]}</small>`;
+    g.appendChild(d);
+  });
+}
+</script>
+</body>
+</html>
